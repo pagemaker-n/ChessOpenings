@@ -120,14 +120,16 @@
       z-index: 2;
       width: 12.5%; height: 12.5%;
       display: grid; place-items: center;
-      font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", serif;
-      font-size: clamp(28px, 6vw, 66px);
-      line-height: 1;
       will-change: left, top, opacity, transform;
       transition: left 320ms cubic-bezier(.2,.72,.24,1), top 320ms cubic-bezier(.2,.72,.24,1), opacity 220ms ease, transform 220ms ease;
     }
-    .piece.white { color: #FFFDF2; text-shadow: 0 1px 2px rgba(18,38,30,.6), 0 3px 4px rgba(18,38,30,.2); }
-    .piece.black { color: #17241F; text-shadow: 0 1px 0 rgba(255,255,255,.25), 0 2px 3px rgba(0,0,0,.15); }
+    .piece-art { display: block; width: 108%; height: 108%; overflow: visible; filter: drop-shadow(0 2px 1.5px rgba(13,28,23,.24)); }
+    .piece-silhouette { stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+    .piece.white .piece-silhouette { fill: #FFFDF2; stroke: #536B5E; }
+    .piece.black .piece-silhouette { fill: #17241F; stroke: #D8DFCD; }
+    .piece-detail { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .piece.white .piece-detail { stroke: #536B5E; }
+    .piece.black .piece-detail { stroke: #D8DFCD; }
     .piece.is-captured { opacity: 0; transform: scale(.68); }
     .board-foot { display: flex; justify-content: space-between; gap: 14px; padding-top: 15px; color: var(--muted); font-size: 11px; }
     .board-foot strong { color: var(--brass); font-weight: 600; }
@@ -158,6 +160,7 @@
     .move-button.current { background: var(--brass); color: #18251F; }
     .empty-line { color: var(--muted); font-size: 12px; }
     .controls { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; margin-top: auto; padding-top: 17px; }
+    .board-controls { margin-top: 16px; padding-top: 0; }
     .control-button {
       min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       border: 1px solid rgba(226,235,222,.17); border-radius: 8px;
@@ -262,6 +265,8 @@
       .controls { grid-template-columns: 1fr 1.15fr 1fr; gap: 6px; }
       .control-button { gap: 5px; font-size: 10px; }
       .board-foot { font-size: 9px; }
+      .board-controls { gap: 6px; }
+      .board-controls .control-button { min-height: 44px; font-size: 10px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
@@ -311,20 +316,7 @@
             </div>
           </div>
           <div class="board-foot"><span id="turnLabel">White to move</span><span id="boardHint">Select a line to begin</span></div>
-        </div>
-
-        <section class="panel lesson-panel" id="openingPanel" aria-labelledby="openingTitle">
-          <div class="opening-kicker" id="openingKicker">Opening 01</div>
-          <h2 id="openingTitle">Italian Game</h2>
-          <p class="variation" id="openingVariation">Giuoco Piano · the quiet game</p>
-          <p class="description" id="openingDescription"></p>
-          <hr class="thin-rule">
-          <div class="moves-heading">
-            <h3 id="movesHeading">Move by move</h3>
-            <span class="moves-note" id="movesNote">Select any move to jump</span>
-          </div>
-          <div class="move-list" id="moveList" aria-label="Opening moves"></div>
-          <div class="controls" id="controls" aria-label="Board controls">
+          <div class="controls board-controls" id="controls" aria-label="Board controls">
             <button class="control-button" id="backButton" type="button" aria-label="Go back one move">
               <span class="control-icon" aria-hidden="true">←</span> Back
             </button>
@@ -338,6 +330,19 @@
               <span class="control-icon" aria-hidden="true">↻</span> Flip board
             </button>
           </div>
+        </div>
+
+        <section class="panel lesson-panel" id="openingPanel" aria-labelledby="openingTitle">
+          <div class="opening-kicker" id="openingKicker">Opening 01</div>
+          <h2 id="openingTitle">Italian Game</h2>
+          <p class="variation" id="openingVariation">Giuoco Piano · the quiet game</p>
+          <p class="description" id="openingDescription"></p>
+          <hr class="thin-rule">
+          <div class="moves-heading">
+            <h3 id="movesHeading">Move by move</h3>
+            <span class="moves-note" id="movesNote">Select any move to jump</span>
+          </div>
+          <div class="move-list" id="moveList" aria-label="Opening moves"></div>
           <div class="lesson-meta"><span id="moveCount">0 of 6 half-moves</span><span id="clickCardHint">Click a card below to play</span></div>
         </section>
 
@@ -411,9 +416,13 @@
   const openingData = JSON.parse($("openingData").textContent);
   const puzzleData = JSON.parse($("puzzleData").textContent);
   const files = "abcdefgh";
-  const glyphs = {
-    w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
-    b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }
+  const pieceArt = {
+    p: `<svg class="piece-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle class="piece-silhouette" cx="50" cy="25" r="13"/><path class="piece-silhouette" d="M40 40c0 8-3 15-7 21l-9 14h52l-9-14c-4-6-7-13-7-21z"/><path class="piece-silhouette" d="M24 77h52l4 11H20z"/><path class="piece-detail" d="M38 69h24"/></svg>`,
+    r: `<svg class="piece-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path class="piece-silhouette" d="M25 17h14v11h8V17h14v11h14v38H25z"/><path class="piece-silhouette" d="M28 69h44l5 8H23zM23 79h54l4 9H19z"/><path class="piece-detail" d="M37 38v17M50 38v17M63 38v17M34 59h32"/></svg>`,
+    n: `<svg class="piece-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path class="piece-silhouette" d="M25 75h51l4 13H20l3-10h5c-4-10-3-21 4-30 6-7 14-11 24-14l-5-13c11 1 21 7 27 16l-5 6c9 8 12 20 9 32H25z"/><path class="piece-detail" d="M48 34c7 2 13 6 18 12M39 54l8 3"/><circle class="piece-silhouette" cx="51" cy="38" r="2.4"/></svg>`,
+    b: `<svg class="piece-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path class="piece-silhouette" d="M50 13c-5 6-10 11-14 17-5 7-5 16 0 22l8 8-12 12h36L56 60l8-8c5-6 5-15 0-22-4-6-9-11-14-17z"/><path class="piece-silhouette" d="M30 74h40l7 5H23zM23 82h54l4 6H19z"/><path class="piece-detail" d="M56 25 43 43"/></svg>`,
+    q: `<svg class="piece-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path class="piece-silhouette" d="M23 32 37 47l13-27 13 27 14-15-5 34H28z"/><circle class="piece-silhouette" cx="23" cy="29" r="5"/><circle class="piece-silhouette" cx="50" cy="18" r="5"/><circle class="piece-silhouette" cx="77" cy="29" r="5"/><path class="piece-silhouette" d="M28 70h44l6 8H22zM22 81h56l4 7H18z"/><path class="piece-detail" d="M34 58h32"/></svg>`,
+    k: `<svg class="piece-art" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path class="piece-silhouette" d="M46 13h8v9h9v8h-9v12h-8V30h-9v-8h9z"/><path class="piece-silhouette" d="M31 49c5-5 12-8 19-8s14 3 19 8l-5 19H36z"/><path class="piece-silhouette" d="M29 70h42l6 8H23zM22 81h56l4 7H18z"/><path class="piece-detail" d="M40 57h20"/></svg>`
   };
 
   const ui = {
@@ -752,13 +761,17 @@
         const node = document.createElement("span");
         node.className = `piece ${piece.color === "w" ? "white" : "black"}`;
         node.setAttribute("aria-hidden", "true");
+        node.innerHTML = pieceArt[piece.type];
         pieceLayer.append(node);
-        record = { node, removalTimer: null };
+        record = { node, type: piece.type, removalTimer: null };
         pieceNodes.set(piece.id, record);
       }
       if (record.removalTimer) { window.clearTimeout(record.removalTimer); record.removalTimer = null; }
       record.node.className = `piece ${piece.color === "w" ? "white" : "black"}`;
-      record.node.textContent = glyphs[piece.color][piece.type];
+      if (record.type !== piece.type) {
+        record.node.innerHTML = pieceArt[piece.type];
+        record.type = piece.type;
+      }
       placePiece(record.node, piece.square);
     }
     for (const [id, record] of pieceNodes) {
